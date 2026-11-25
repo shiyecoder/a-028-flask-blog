@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="UTF-8"><title>仪表盘</title>
+<link rel="stylesheet" href="/static/common.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  body{padding:14px;background:var(--bg);}
+  .chart-box{display:flex;flex-direction:column;}
+  .chart-box .chart{height:260px;}
+  .chart-box.col-12 .chart{height:300px;}
+</style>
+</head>
+<body>
+<div class="cards">
+  <div class="stat-card s1"><div><div class="label">注册用户</div><div class="num" id="numUser">0</div></div><div class="icon">👥</div></div>
+  <div class="stat-card s2"><div><div class="label">文章总数</div><div class="num" id="numArt">0</div></div><div class="icon">📝</div></div>
+  <div class="stat-card s3"><div><div class="label">评论总数</div><div class="num" id="numCmt">0</div></div><div class="icon">💬</div></div>
+  <div class="stat-card s4"><div><div class="label">浏览总量</div><div class="num" id="numView">0</div></div><div class="icon">👁</div></div>
+</div>
+<div class="charts">
+  <div class="chart-box col-6"><div class="chart-title">📈 文章发布趋势（近30天）</div><div class="chart" id="c1"></div></div>
+  <div class="chart-box col-6"><div class="chart-title">📊 用户注册趋势（近30天）</div><div class="chart" id="c2"></div></div>
+  <div class="chart-box col-4"><div class="chart-title">🗂 分类文章数量</div><div class="chart" id="c3"></div></div>
+  <div class="chart-box col-4"><div class="chart-title">🏷 标签使用分布</div><div class="chart" id="c4"></div></div>
+  <div class="chart-box col-4"><div class="chart-title">🧩 文章状态分布</div><div class="chart" id="c5"></div></div>
+  <div class="chart-box col-6"><div class="chart-title">💬 评论数 Top10 文章</div><div class="chart" id="c6"></div></div>
+  <div class="chart-box col-6"><div class="chart-title">👁 近 7 天浏览量</div><div class="chart" id="c7"></div></div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+const colors = ['#1e3a5f','#0ea5e9','#16a34a','#0891b2','#475569','#64748b','#22c55e'];
+async function init(){
+  const r = await apiGet('/api/dashboard/overview');
+  if (r.code !== 0){ toast(r.msg,'error'); return; }
+  const d = r.data;
+  numUser.textContent = d.cards.userTotal;
+  numArt.textContent = d.cards.articleTotal;
+  numCmt.textContent = d.cards.commentTotal;
+  numView.textContent = d.cards.viewTotal;
+
+  echarts.init(document.getElementById('c1')).setOption({
+    grid:{left:36,right:14,top:14,bottom:24}, xAxis:{type:'category',data:d.days,axisLabel:{fontSize:10}},
+    yAxis:{type:'value'}, tooltip:{trigger:'axis'},
+    series:[{type:'line',smooth:true,areaStyle:{},itemStyle:{color:colors[1]},data:d.articleTrend}]
+  });
+  echarts.init(document.getElementById('c2')).setOption({
+    grid:{left:36,right:14,top:14,bottom:24}, xAxis:{type:'category',data:d.days,axisLabel:{fontSize:10}},
+    yAxis:{type:'value'}, tooltip:{trigger:'axis'},
+    series:[{type:'line',smooth:true,areaStyle:{},itemStyle:{color:colors[2]},data:d.userTrend}]
+  });
+  echarts.init(document.getElementById('c3')).setOption({
+    grid:{left:36,right:14,top:14,bottom:30}, xAxis:{type:'category',data:d.category.map(x=>x.name),axisLabel:{fontSize:10,rotate:20}},
+    yAxis:{type:'value'}, tooltip:{trigger:'axis'},
+    series:[{type:'bar',itemStyle:{color:colors[0]},data:d.category.map(x=>x.value),barMaxWidth:24}]
+  });
+  echarts.init(document.getElementById('c4')).setOption({
+    tooltip:{trigger:'item'},
+    series:[{type:'pie',radius:['35%','65%'],data:d.tagPie,label:{fontSize:10}}],
+    color:colors
+  });
+  echarts.init(document.getElementById('c5')).setOption({
+    tooltip:{trigger:'item'},
+    series:[{type:'pie',radius:['45%','70%'],data:d.statusPie,label:{fontSize:11}}],
+    color:[colors[2],colors[5]]
+  });
+  echarts.init(document.getElementById('c6')).setOption({
+    grid:{left:100,right:20,top:10,bottom:24}, yAxis:{type:'category',data:d.topComments.map(x=>x.name),axisLabel:{fontSize:10}},
+    xAxis:{type:'value'}, tooltip:{trigger:'axis'},
+    series:[{type:'bar',itemStyle:{color:colors[1]},data:d.topComments.map(x=>x.value),barMaxWidth:14}]
+  });
+  echarts.init(document.getElementById('c7')).setOption({
+    grid:{left:36,right:14,top:14,bottom:24}, xAxis:{type:'category',data:d.viewTrend.days,axisLabel:{fontSize:10}},
+    yAxis:{type:'value'}, tooltip:{trigger:'axis'},
+    series:[{type:'bar',itemStyle:{color:colors[3]},data:d.viewTrend.values,barMaxWidth:30}]
+  });
+  window.addEventListener('resize', () => document.querySelectorAll('.chart').forEach(c => echarts.getInstanceByDom(c)?.resize()));
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head><meta charset="UTF-8"><title>站内公告</title>
+<link rel="stylesheet" href="/static/common.css"><link rel="stylesheet" href="/static/front.css"></head><body>
+<div id="navHolder"></div>
+<div class="container">
+  <div class="search-bar"><input class="form-input" placeholder="标题关键字" id="kw"><button class="btn btn-primary" onclick="load(1)">搜索</button></div>
+  <div class="section"><div id="list"></div><div id="pager"></div></div>
+</div>
+<footer class="foot">© 2026 Python 博客系统</footer>
+<script src="/static/common.js"></script><script>
+fetch('/static/nav.html').then(r=>r.text()).then(html=>{document.getElementById('navHolder').innerHTML=html; html.match(/<script>([\s\S]*?)<\/script>/g)?.forEach(s=>eval(s.replace(/<\/?script>/g,'')));});
+let curPage=1;
+async function load(p){curPage=p||1;const r=await apiGet('/api/notice/list',{keyword:kw.value,page:curPage,pageSize:8});if(r.code!==0)return;document.getElementById('list').innerHTML=r.data.list.map(n=>`<div class="article-card"><div class="cover"><img src="${esc(n.cover)}"></div><div class="content"><div class="title" onclick="location.href='/notice-detail.html?id=${n.id}'">${esc(n.title)}</div><div class="summary">${esc((n.content||'').slice(0,120))}</div><div class="meta"><span>🕐 ${esc(n.created_at)}</span></div></div></div>`).join('');renderPagination(pager,r.data.page,r.data.total,r.data.pageSize,load);}
+load(1);
+</script></body></html>

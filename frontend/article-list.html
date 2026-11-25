@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head><meta charset="UTF-8"><title>文章列表</title>
+<link rel="stylesheet" href="/static/common.css"><link rel="stylesheet" href="/static/front.css"></head><body>
+<div id="navHolder"></div>
+<div class="container">
+  <div class="search-bar">
+    <input class="form-input" placeholder="搜索文章标题" id="kw">
+    <select class="form-select" id="cate"><option value="">全部分类</option></select>
+    <select class="form-select" id="tag"><option value="">全部标签</option></select>
+    <button class="btn btn-primary" onclick="load(1)">搜索</button>
+    <button class="btn btn-default" onclick="reset_()">重置</button>
+  </div>
+  <div class="section"><div class="article-list" id="list"></div><div id="pager"></div></div>
+</div>
+<footer class="foot">© 2026 Python 博客系统</footer>
+<script src="/static/common.js"></script>
+<script>
+fetch('/static/nav.html').then(r=>r.text()).then(html=>{document.getElementById('navHolder').innerHTML=html; html.match(/<script>([\s\S]*?)<\/script>/g)?.forEach(s=>eval(s.replace(/<\/?script>/g,'')));});
+const params = new URLSearchParams(location.search);
+let curPage=1;
+async function loadOpts(){
+  const c = await apiGet('/api/category/all'); c.data.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;cate.appendChild(o);});
+  const t = await apiGet('/api/tag/all'); t.data.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;tag.appendChild(o);});
+  if(params.get('categoryId'))cate.value=params.get('categoryId');
+  if(params.get('tagId'))tag.value=params.get('tagId');
+  if(params.get('keyword'))kw.value=params.get('keyword');
+}
+function reset_(){kw.value='';cate.value='';tag.value='';load(1);}
+function articleCard(a){return `<div class="article-card"><div class="cover"><img src="${esc(a.cover)}"></div><div class="content"><div class="title" onclick="location.href='/article-detail.html?id=${a.id}'">${esc(a.title)}</div><div class="summary">${esc(a.summary||'')}</div><div class="meta"><span>📁 ${esc(a.category_name||'')}</span><span>👤 ${esc(a.author_name||'')}</span><span>👁 ${a.view_count||0}</span><span>💬 ${a.comment_count||0}</span><span>🕐 ${esc(a.created_at)}</span></div></div></div>`;}
+async function load(p){curPage=p||1;const r=await apiGet('/api/article/list',{keyword:kw.value,categoryId:cate.value,tagId:tag.value,page:curPage,pageSize:8});if(r.code!==0)return;document.getElementById('list').innerHTML=r.data.list.map(articleCard).join('')||'<div class="text-muted">暂无数据</div>';renderPagination(pager,r.data.page,r.data.total,r.data.pageSize,load);}
+loadOpts().then(()=>load(1));
+</script></body></html>

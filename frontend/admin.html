@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="UTF-8">
+<title>后台管理 - 博客系统</title>
+<link rel="stylesheet" href="/static/common.css">
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+<div class="admin">
+  <aside class="sidebar">
+    <div class="logo">博客管理系统</div>
+    <div class="menu" id="menu"></div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb" id="crumb">仪表盘</div>
+      <div class="userbox" id="userbox">
+        <img id="topAvatar" src="/uploads/default_avatar.png">
+        <span id="topName"></span>
+        <div class="menu-pop">
+          <a href="javascript:loadPage('/admin/profile.html','个人中心')">个人中心</a>
+          <a href="javascript:doLogout()">退出登录</a>
+        </div>
+      </div>
+    </div>
+    <div class="content" id="content" style="padding:0;">
+      <iframe id="frame" name="frame" frameborder="0" style="width:100%;height:100%;border:0;display:block;"></iframe>
+    </div>
+  </div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+const u = getUser();
+if (!u) location.href = '/login.html';
+if (u.role !== 'admin' && u.role !== 'editor') {
+  toast('您没有后台访问权限', 'error');
+  setTimeout(() => location.href = '/', 1000);
+}
+document.getElementById('topName').textContent = u.nickname || u.username;
+document.getElementById('topAvatar').src = u.avatar || '/uploads/default_avatar.png';
+document.getElementById('userbox').onclick = e => {
+  e.stopPropagation();
+  document.getElementById('userbox').classList.toggle('open');
+};
+document.addEventListener('click', () => document.getElementById('userbox').classList.remove('open'));
+
+function doLogout(){ logout(); }
+
+// 监听 iframe 内调用更新头像
+window.refreshTopAvatar = function(url, nickname){
+  if (url) document.getElementById('topAvatar').src = url + '?t=' + Date.now();
+  if (nickname) document.getElementById('topName').textContent = nickname;
+  const cu = getUser(); if (cu){ if (url) cu.avatar = url; if (nickname) cu.nickname = nickname; setUser(cu); }
+};
+
+function loadPage(path, title){
+  document.getElementById('frame').src = path;
+  document.getElementById('crumb').textContent = title;
+  document.querySelectorAll('.menu-item').forEach(el => el.classList.toggle('active', el.dataset.path === path));
+}
+
+async function loadMenus(){
+  const r = await apiGet('/api/menus');
+  if (r.code !== 0) return;
+  const tree = r.data.filter(m => m.parent_id === 0);
+  const dom = document.getElementById('menu');
+  dom.innerHTML = '';
+  function renderItem(item, indent){
+    const div = document.createElement('div');
+    div.className = 'menu-item';
+    div.style.paddingLeft = (18 + indent*14) + 'px';
+    div.innerHTML = `<span class="icon">●</span>${esc(item.name)}`;
+    if (item.path){
+      div.dataset.path = '/admin' + item.path + '.html';
+      div.onclick = () => loadPage(div.dataset.path, item.name);
+    }
+    dom.appendChild(div);
+    if (item.children && item.children.length){
+      item.children.forEach(c => renderItem(c, indent+1));
+    }
+  }
+  tree.forEach(t => renderItem(t, 0));
+  // 默认加载第一个有 path 的菜单
+  const first = document.querySelector('.menu-item[data-path]');
+  if (first) first.click();
+}
+loadMenus();
+</script>
+</body>
+</html>

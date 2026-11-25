@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head><meta charset="UTF-8"><title>个人中心</title>
+<link rel="stylesheet" href="/static/common.css"><link rel="stylesheet" href="/static/admin.css">
+<style>body{padding:14px;background:var(--bg);} .tab{display:flex;gap:0;border-bottom:1px solid var(--border);background:#fff;border-radius:6px 6px 0 0;}.tab a{padding:12px 22px;cursor:pointer;color:var(--text-light);border-bottom:2px solid transparent;}.tab a.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}.pane{background:#fff;padding:22px;border-radius:0 0 6px 6px;max-width:680px;}</style></head><body>
+<div class="tab"><a id="t1" class="active" onclick="show(1)">基本资料</a><a id="t2" onclick="show(2)">修改密码</a><a id="t3" onclick="show(3)">头像</a></div>
+<div class="pane" id="p1"></div>
+<div class="pane" id="p2" style="display:none"></div>
+<div class="pane" id="p3" style="display:none"></div>
+<script src="/static/common.js"></script><script>
+function show(n){[1,2,3].forEach(i=>{document.getElementById('t'+i).classList.toggle('active',i==n);document.getElementById('p'+i).style.display=i==n?'block':'none';});}
+async function init(){
+  const r = await apiGet('/api/me'); if(r.code!==0)return; const u = r.data;
+  p1.innerHTML = `<div class="form-row"><label>账号</label><div class="ctl"><input class="form-input" value="${esc(u.username)}" disabled></div></div>
+    <div class="form-row"><label>昵称</label><div class="ctl"><input class="form-input" id="fn" value="${esc(u.nickname||'')}"></div></div>
+    <div class="form-row"><label>邮箱</label><div class="ctl"><input class="form-input" id="fe" value="${esc(u.email||'')}"></div></div>
+    <div class="form-row"><label>角色</label><div class="ctl"><input class="form-input" value="${esc(u.role_name||'')}" disabled></div></div>
+    <div class="form-row"><label>简介</label><div class="ctl"><textarea class="form-textarea" id="fi">${esc(u.intro||'')}</textarea></div></div>
+    <div class="form-row"><label></label><div class="ctl"><button class="btn btn-primary" onclick="save()">保存</button></div></div>`;
+  p2.innerHTML = `<div class="form-row"><label>原密码</label><div class="ctl"><input class="form-input" type="password" id="op"></div></div>
+    <div class="form-row"><label>新密码</label><div class="ctl"><input class="form-input" type="password" id="np"></div></div>
+    <div class="form-row"><label>确认</label><div class="ctl"><input class="form-input" type="password" id="np2"></div></div>
+    <div class="form-row"><label></label><div class="ctl"><button class="btn btn-primary" onclick="changePwd()">修改</button></div></div>`;
+  p3.innerHTML = `<div class="form-row"><label>当前头像</label><div class="ctl" id="up"></div></div><div style="color:var(--text-light);font-size:12px;">点击图片上传新头像，自动同步到顶部。</div>`;
+  const uploader = mountUploader(p3.querySelector('#up'), u.avatar, async url=>{
+    const r = await apiPost('/api/profile/avatar',{avatar:url});
+    if(r.code===0){toast('头像更新成功');try{parent.refreshTopAvatar(url);}catch(e){}}
+  });
+}
+async function save(){
+  const r=await apiPost('/api/profile/update',{nickname:fn.value,email:fe.value,intro:fi.value});
+  if(r.code===0){toast('修改成功');try{parent.refreshTopAvatar(null,fn.value);}catch(e){}}else toast(r.msg,'error');
+}
+async function changePwd(){
+  if(np.value!==np2.value){toast('两次密码不一致','error');return;}
+  const r=await apiPost('/api/profile/change-pwd',{oldPwd:op.value,newPwd:np.value});
+  if(r.code===0){toast('修改成功');op.value='';np.value='';np2.value='';}else toast(r.msg,'error');
+}
+init();
+</script></body></html>

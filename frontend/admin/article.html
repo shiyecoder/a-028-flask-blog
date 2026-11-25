@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="UTF-8"><title>文章管理</title>
+<link rel="stylesheet" href="/static/common.css">
+<link rel="stylesheet" href="/static/admin.css">
+<style>body{padding:14px;}</style>
+</head>
+<body>
+<div class="search-bar">
+  <input class="form-input" placeholder="标题关键字" id="kw">
+  <select class="form-select" id="cate"><option value="">全部分类</option></select>
+  <select class="form-select" id="status"><option value="-1">全部状态</option><option value="1">已发布</option><option value="0">草稿</option></select>
+  <button class="btn btn-primary" onclick="load(1)">搜索</button>
+  <button class="btn btn-default" onclick="reset()">重置</button>
+  <div style="flex:1"></div>
+  <button class="btn btn-accent" onclick="edit()">+ 新增文章</button>
+</div>
+<div class="card">
+  <table class="table">
+    <thead><tr><th>ID</th><th>封面</th><th>标题</th><th>分类</th><th>作者</th><th>浏览</th><th>评论</th><th>点赞</th><th>状态</th><th>推荐</th><th>创建时间</th><th>操作</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="pager" class="pagination"></div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+let curPage=1, pageSize=10;
+async function loadCate(){ const r = await apiGet('/api/category/all'); if(r.code===0){ const sel=document.getElementById('cate'); r.data.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o);});}}
+async function load(p){
+  curPage = p||1;
+  const r = await apiGet('/api/article/list', {keyword:kw.value,categoryId:cate.value,status:status.value,page:curPage,pageSize});
+  if(r.code!==0){ toast(r.msg,'error'); return; }
+  const d = r.data; tbody.innerHTML='';
+  d.list.forEach(a=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${a.id}</td>
+      <td><img class="thumb" src="${esc(a.cover)}"></td>
+      <td>${esc(a.title)}</td>
+      <td>${esc(a.category_name||'')}</td>
+      <td>${esc(a.author_name||'')}</td>
+      <td>${a.view_count}</td><td>${a.comment_count}</td><td>${a.like_count}</td>
+      <td>${a.status==1?'<span class="status-ok">已发布</span>':'<span class="text-muted">草稿</span>'}</td>
+      <td>${a.is_recommend?'<span class="status-ok">是</span>':'否'}</td>
+      <td>${esc(a.created_at)}</td>
+      <td class="op-col">
+        <button class="btn btn-link" onclick="edit(${a.id})">编辑</button>
+        <button class="btn btn-link" onclick="toggleRec(${a.id})">${a.is_recommend?'取消推荐':'推荐'}</button>
+        <button class="btn btn-link" style="color:#dc2626" onclick="del(${a.id})">删除</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  renderPagination(pager, d.page, d.total, d.pageSize, load);
+}
+async function toggleRec(id){ const r=await apiPost('/api/article/toggle-recommend',{id}); if(r.code===0){toast('操作成功');load(curPage);}else toast(r.msg,'error');}
+async function del(id){ if(!await confirmBox('确认删除？'))return; const r=await apiPost('/api/article/delete',{id}); if(r.code===0){toast('删除成功');load(curPage);} else toast(r.msg,'error');}
+function reset(){kw.value='';cate.value='';status.value='-1';load(1);}
+
+async function edit(id){
+  let data = {id:0,title:'',cover:'/uploads/default_cover.png',summary:'',content:'',categoryId:'',status:1,isRecommend:0,tagIds:[]};
+  if(id){
+    const r = await apiGet('/api/article/detail',{id});
+    if(r.code!==0){toast(r.msg,'error');return;}
+    const a = r.data;
+    data = {id:a.id,title:a.title,cover:a.cover,summary:a.summary,content:a.content,categoryId:a.category_id,status:a.status,isRecommend:a.is_recommend,tagIds:(a.tags||[]).map(t=>t.id)};
+  }
+  const cates = (await apiGet('/api/category/all')).data || [];
+  const tags  = (await apiGet('/api/tag/all')).data || [];
+  const body = document.createElement('div');
+  body.innerHTML = `
+    <div class="form-row"><label>标题</label><div class="ctl"><input class="form-input" id="ftitle" value="${esc(data.title)}"></div></div>
+    <div class="form-row"><label>封面</label><div class="ctl" id="fcover"></div></div>
+    <div class="form-row"><label>分类</label><div class="ctl"><select class="form-select" id="fcate">${cates.map(c=>`<option value="${c.id}" ${c.id==data.categoryId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+    <div class="form-row"><label>标签</label><div class="ctl" id="ftags" style="display:flex;flex-wrap:wrap;gap:6px;">
+      ${tags.map(t=>`<label style="display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border:1px solid #e5e7eb;border-radius:12px;cursor:pointer;"><input type="checkbox" value="${t.id}" ${data.tagIds.includes(t.id)?'checked':''}>${esc(t.name)}</label>`).join('')}
+    </div></div>
+    <div class="form-row"><label>摘要</label><div class="ctl"><textarea class="form-textarea" id="fsum" style="min-height:60px;">${esc(data.summary)}</textarea></div></div>
+    <div class="form-row"><label>正文</label><div class="ctl"><textarea class="form-textarea" id="fcontent" style="min-height:200px;">${esc(data.content)}</textarea></div></div>
+    <div class="form-row"><label>状态</label><div class="ctl">
+      <label><input type="radio" name="fstatus" value="1" ${data.status==1?'checked':''}> 发布</label>
+      <label style="margin-left:14px;"><input type="radio" name="fstatus" value="0" ${data.status==0?'checked':''}> 草稿</label>
+    </div></div>
+    <div class="form-row"><label>推荐</label><div class="ctl"><input type="checkbox" id="frec" ${data.isRecommend?'checked':''}> 首页推荐</div></div>`;
+  const uploader = mountUploader(body.querySelector('#fcover'), data.cover, u=>{});
+  const footer = document.createElement('div');
+  footer.innerHTML = `<button class="btn btn-default" id="bcancel">取消</button><button class="btn btn-primary" id="bok">保存</button>`;
+  const m = showModal({title: id?'编辑文章':'新增文章', body, footer, width:760});
+  footer.querySelector('#bcancel').onclick = m.close;
+  footer.querySelector('#bok').onclick = async ()=>{
+    const payload = {
+      id:data.id||undefined,
+      title: body.querySelector('#ftitle').value.trim(),
+      cover: uploader.getUrl(),
+      summary: body.querySelector('#fsum').value,
+      content: body.querySelector('#fcontent').value,
+      categoryId: body.querySelector('#fcate').value,
+      status: parseInt(body.querySelectorAll('input[name=fstatus]:checked')[0].value),
+      isRecommend: body.querySelector('#frec').checked?1:0,
+      tagIds: Array.from(body.querySelectorAll('#ftags input:checked')).map(x=>parseInt(x.value)),
+    };
+    const r = await apiPost('/api/article/save', payload);
+    if(r.code===0){toast(r.msg||'保存成功');m.close();load(curPage);} else toast(r.msg,'error');
+  };
+}
+loadCate(); load(1);
+</script>
+</body>
+</html>

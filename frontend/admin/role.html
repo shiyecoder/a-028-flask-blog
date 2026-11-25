@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head><meta charset="UTF-8"><title>角色管理</title>
+<link rel="stylesheet" href="/static/common.css"><link rel="stylesheet" href="/static/admin.css">
+<style>body{padding:14px;} .tree{padding:8px 0;}.tree .node{padding:4px 0;}</style></head><body>
+<div class="search-bar"><div style="flex:1"></div><button class="btn btn-accent" onclick="edit()">+ 新增角色</button></div>
+<div class="card"><table class="table"><thead><tr><th>ID</th><th>名称</th><th>编码</th><th>描述</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<script src="/static/common.js"></script><script>
+async function load(){const r=await apiGet('/api/role/list');if(r.code!==0)return;tbody.innerHTML='';r.data.forEach(c=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${c.id}</td><td>${esc(c.name)}</td><td>${esc(c.code)}</td><td>${esc(c.description||'')}</td><td>${esc(c.created_at)}</td><td><button class="btn btn-link" onclick="assign(${c.id},'${esc(c.name)}')">分配菜单</button><button class="btn btn-link" onclick='edit(${JSON.stringify(c)})'>编辑</button>${c.id>3?`<button class="btn btn-link" style="color:#dc2626" onclick="del(${c.id})">删除</button>`:''}</td>`;tbody.appendChild(tr);});}
+async function del(id){if(!await confirmBox('确认删除？'))return;const r=await apiPost('/api/role/delete',{id});if(r.code===0){toast('删除成功');load();}else toast(r.msg,'error');}
+function edit(c){c=c||{id:0,name:'',code:'',description:''};const body=document.createElement('div');body.innerHTML=`<div class="form-row"><label>名称</label><div class="ctl"><input class="form-input" id="fn" value="${esc(c.name)}"></div></div>${c.id?'':'<div class="form-row"><label>编码</label><div class="ctl"><input class="form-input" id="fc"></div></div>'}<div class="form-row"><label>描述</label><div class="ctl"><input class="form-input" id="fd" value="${esc(c.description||'')}"></div></div>`;const f=document.createElement('div');f.innerHTML=`<button class="btn btn-default" id="bc">取消</button><button class="btn btn-primary" id="bo">保存</button>`;const m=showModal({title:c.id?'编辑角色':'新增角色',body,footer:f});f.querySelector('#bc').onclick=m.close;f.querySelector('#bo').onclick=async()=>{const data={id:c.id||undefined,name:body.querySelector('#fn').value.trim(),description:body.querySelector('#fd').value};if(!c.id)data.code=body.querySelector('#fc').value.trim();const r=await apiPost(c.id?'/api/role/update':'/api/role/add',data);if(r.code===0){toast('保存成功');m.close();load();}else toast(r.msg,'error');};}
+async function assign(roleId,name){
+  const tree = (await apiGet('/api/menu/assign-tree')).data || [];
+  const have = (await apiGet('/api/role/menus',{roleId})).data || [];
+  const body=document.createElement('div'); body.innerHTML='<div class="tree" id="tree" style="max-height:50vh;overflow:auto;"></div>';
+  const tdom = body.querySelector('#tree');
+  function render(nodes, indent){
+    nodes.forEach(n=>{
+      const div=document.createElement('div'); div.className='node';
+      div.style.paddingLeft=(indent*22)+'px';
+      div.innerHTML=`<label><input type="checkbox" data-id="${n.id}" ${have.includes(n.id)?'checked':''}> ${esc(n.name)}</label>`;
+      tdom.appendChild(div);
+      if(n.children&&n.children.length) render(n.children,indent+1);
+    });
+  }
+  render(tree,0);
+  const f=document.createElement('div'); f.innerHTML='<button class="btn btn-default" id="bc">取消</button><button class="btn btn-primary" id="bo">保存</button>';
+  const m=showModal({title:'为「'+name+'」分配菜单',body,footer:f,width:520});
+  f.querySelector('#bc').onclick=m.close;
+  f.querySelector('#bo').onclick=async()=>{
+    const ids=Array.from(tdom.querySelectorAll('input:checked')).map(x=>parseInt(x.dataset.id));
+    const r=await apiPost('/api/role/assign',{roleId,menuIds:ids});
+    if(r.code===0){toast('分配成功');m.close();}else toast(r.msg,'error');
+  };
+}
+load();
+</script></body></html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head><meta charset="UTF-8"><title>文章详情</title>
+<link rel="stylesheet" href="/static/common.css"><link rel="stylesheet" href="/static/front.css"></head><body>
+<div id="navHolder"></div>
+<div class="container article-detail">
+  <div class="header">
+    <h1 id="title"></h1>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div id="coverWrap" style="display:none;margin:0 0 18px;">
+    <img id="coverImg" style="width:100%;max-height:340px;object-fit:cover;border-radius:10px;display:block;" alt="文章封面">
+  </div>
+  <div class="body" id="body"></div>
+  <div class="actions">
+    <button class="btn btn-primary" id="btnLike">👍 点赞</button>
+    <button class="btn btn-default" id="btnFav">⭐ 收藏</button>
+  </div>
+  <div class="comment-list">
+    <h3 style="margin:0 0 12px;font-size:15px;color:var(--primary);">评论 (<span id="cmtCount">0</span>)</h3>
+    <div id="newCmt"></div>
+    <div id="cmtList"></div>
+  </div>
+</div>
+<footer class="foot">© 2026 Python 博客系统</footer>
+<script src="/static/common.js"></script>
+<script>
+fetch('/static/nav.html').then(r=>r.text()).then(html=>{document.getElementById('navHolder').innerHTML=html; html.match(/<script>([\s\S]*?)<\/script>/g)?.forEach(s=>eval(s.replace(/<\/?script>/g,'')));});
+const id = new URLSearchParams(location.search).get('id');
+const u = getUser();
+async function init(){
+  const r=await apiGet('/api/article/detail',{id});
+  if(r.code!==0){toast(r.msg,'error');return;}
+  const a=r.data;
+  document.getElementById('title').textContent=a.title;
+  document.getElementById('meta').innerHTML=`<span>👤 ${esc(a.author_name||'')}</span><span>📁 ${esc(a.category_name||'')}</span><span>🕐 ${esc(a.created_at)}</span><span>👁 ${a.view_count}</span><span>💬 ${a.comment_count}</span><span>👍 ${a.like_count}</span>${(a.tags||[]).map(t=>`<span class="tag-chip">${esc(t.name)}</span>`).join('')}`;
+  if (a.cover) {
+    document.getElementById('coverImg').src = a.cover;
+    document.getElementById('coverWrap').style.display = 'block';
+  }
+  document.getElementById('body').innerHTML = '<p style="white-space:pre-wrap;">'+esc(a.content||'')+'</p>';
+  if(u){
+    const s=await apiGet('/api/article/like-status',{id});
+    if(s.code===0){btnLike.textContent=s.data.liked?'💖 已点赞':'👍 点赞';btnFav.textContent=s.data.favorited?'⭐ 已收藏':'⭐ 收藏';}
+  }
+  loadComments();
+}
+async function loadComments(){
+  const r=await apiGet('/api/comment/by-article',{articleId:id});
+  if(r.code!==0)return;
+  cmtCount.textContent=r.data.length;
+  const flat=r.data;
+  const root=flat.filter(x=>!x.parent_id);
+  const reps={};
+  flat.filter(x=>x.parent_id).forEach(x=>{(reps[x.parent_id]=reps[x.parent_id]||[]).push(x);});
+  cmtList.innerHTML = root.map(c=>`
+    <div class="comment-item">
+      <img class="avatar" src="${esc(c.user_avatar||'/uploads/default_avatar.png')}">
+      <div class="body">
+        <div><span class="name">${esc(c.user_name||'')}</span><span class="time">${esc(c.created_at)}</span></div>
+        <div class="content">${esc(c.content)}</div>
+        ${(reps[c.id]||[]).map(r=>`<div class="reply"><b>${esc(r.user_name)}：</b>${esc(r.content)} <span class="time">${esc(r.created_at)}</span></div>`).join('')}
+      </div>
+    </div>`).join('') || '<div class="text-muted">暂无评论，快来抢沙发吧～</div>';
+  if(u){
+    newCmt.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:14px;"><textarea class="form-textarea" id="cmtCt" style="min-height:60px;flex:1;" placeholder="写下你的评论..."></textarea><button class="btn btn-primary" onclick="addCmt()">发表</button></div>`;
+  } else newCmt.innerHTML = '<div class="text-muted" style="margin-bottom:14px;">请<a href="/login.html">登录</a>后参与评论</div>';
+}
+async function addCmt(){const t=cmtCt.value.trim();if(!t)return;const r=await apiPost('/api/comment/add',{articleId:id,content:t});if(r.code===0){toast('评论成功');cmtCt.value='';loadComments();}else toast(r.msg,'error');}
+btnLike.onclick=async()=>{if(!u){toast('请先登录','warn');return;}const r=await apiPost('/api/article/like',{id});if(r.code===0){toast(r.msg);init();}};
+btnFav.onclick=async()=>{if(!u){toast('请先登录','warn');return;}const r=await apiPost('/api/article/favorite',{id});if(r.code===0){toast(r.msg);init();}};
+init();
+</script></body></html>

@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head><meta charset="UTF-8"><title>操作日志</title>
+<link rel="stylesheet" href="/static/common.css"><link rel="stylesheet" href="/static/admin.css"><style>body{padding:14px;}</style></head><body>
+<div class="search-bar"><input class="form-input" placeholder="操作/账号关键字" id="kw"><button class="btn btn-primary" onclick="load(1)">搜索</button><button class="btn btn-default" onclick="kw.value='';load(1)">重置</button></div>
+<div class="card"><table class="table"><thead><tr><th>ID</th><th>账号</th><th>操作</th><th>IP</th><th>时间</th></tr></thead><tbody id="tbody"></tbody></table><div id="pager"></div></div>
+<script src="/static/common.js"></script><script>
+let curPage=1;
+async function load(p){curPage=p||1;const r=await apiGet('/api/log/list',{keyword:kw.value,page:curPage,pageSize:10});if(r.code!==0)return;tbody.innerHTML='';r.data.list.forEach(c=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${c.id}</td><td>${esc(c.username||'')}</td><td>${esc(c.action)}</td><td>${esc(c.ip||'')}</td><td>${esc(c.created_at)}</td>`;tbody.appendChild(tr);});renderPagination(pager,r.data.page,r.data.total,r.data.pageSize,load);}
+load(1);
+</script></body></html>

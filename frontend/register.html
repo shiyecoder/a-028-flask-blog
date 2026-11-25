@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="UTF-8">
+<title>注册 · Python 博客</title>
+<link rel="stylesheet" href="/static/common.css">
+<link rel="stylesheet" href="/static/auth.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <aside class="brand-side">
+    <div class="logo"><span class="badge">P</span> Python 博客平台</div>
+    <div class="slogan">
+      <h1>开启你的<br>内容分享之旅</h1>
+      <p>注册账号即可发布原创文章、与读者互动、收藏喜爱的内容、参与社区评论。</p>
+      <ul class="features">
+        <li>免费开通个人博客主页</li>
+        <li>实时同步多端数据</li>
+        <li>丰富的标签 &amp; 分类体系</li>
+      </ul>
+      <div class="corp">© 2026 Python Blog · v1.0</div>
+    </div>
+  </aside>
+  <section class="form-side">
+    <h2>创建账号</h2>
+    <div class="sub">几个简单步骤即可加入我们</div>
+    <div class="fld">
+      <label for="u">账号</label>
+      <input class="ipt" id="u" placeholder="字母 / 数字 / 下划线">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+    </div>
+    <div class="fld">
+      <label for="n">昵称</label>
+      <input class="ipt" id="n" placeholder="将展示在文章和评论旁">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M16 18l2 2 4-4"/></svg>
+    </div>
+    <div class="fld">
+      <label for="e">邮箱</label>
+      <input class="ipt" id="e" placeholder="选填，用于接收通知">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+    </div>
+    <div class="fld">
+      <label for="p">密码</label>
+      <input class="ipt" id="p" type="password" placeholder="至少 6 位">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </div>
+    <div class="fld">
+      <label for="p2">确认密码</label>
+      <input class="ipt" id="p2" type="password" placeholder="再次输入密码">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>
+    </div>
+    <button class="btn-auth" id="btnReg">注 册</button>
+    <div class="foot-link">已有账号？<a href="/login.html">立即登录</a> · <a href="/">返回首页</a></div>
+  </section>
+</div>
+<script src="/static/common.js"></script>
+<script>
+const btn = document.getElementById('btnReg');
+async function doReg(){
+  const username = u.value.trim();
+  if(!username){ toast('请填写账号','warn'); return; }
+  if(p.value.length < 6){ toast('密码至少 6 位','warn'); return; }
+  if(p.value !== p2.value){ toast('两次密码不一致','error'); return; }
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '注册中...';
+  try{
+    const r = await apiPost('/api/register', {username, nickname:n.value, email:e.value, password:p.value});
+    if(r.code === 0){
+      toast('注册成功，正在跳转到登录页');
+      setTimeout(()=>location.href='/login.html', 800);
+    } else {
+      toast(r.msg||'注册失败','error');
+      btn.disabled = false; btn.textContent = old;
+    }
+  } catch(err){
+    toast('网络错误','error'); btn.disabled = false; btn.textContent = old;
+  }
+}
+btn.addEventListener('click', doReg);
+[u,n,e,p,p2].forEach((el,i,arr)=>el.addEventListener('keydown', ev=>{
+  if(ev.key==='Enter'){ if(i<arr.length-1) arr[i+1].focus(); else doReg(); }
+}));
+</script>
+</body>
+</html>

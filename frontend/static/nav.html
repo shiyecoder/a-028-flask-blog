@@ -1,0 +1,43 @@
+<!-- 前台公共顶部，使用 fetch 包含 -->
+<nav class="top-nav" id="topNav">
+  <div class="container">
+    <div class="logo">📝 Python 博客</div>
+    <div class="nav-links">
+      <a href="/">首页</a>
+      <a href="/article-list.html">文章</a>
+      <a href="/notice-list.html">公告</a>
+    </div>
+    <div class="right" id="userArea"></div>
+  </div>
+</nav>
+<script>
+window.logoutFront = function(){
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  location.href = '/';
+};
+(function(){
+  const u = (function(){try{return JSON.parse(localStorage.getItem('user')||'null')}catch(e){return null;}})();
+  const dom = document.getElementById('userArea');
+  if(!u){
+    dom.innerHTML = `<a href="/login.html" class="btn btn-default btn-sm">登录</a>
+                     <a href="/register.html" class="btn btn-primary btn-sm">注册</a>`;
+  } else {
+    const esc = s => String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+    const name = u.nickname || u.username || '用户';
+    dom.innerHTML = `
+      <div class="user-trigger" id="userTrigger">
+        <img class="user-avatar" id="navAv" src="${u.avatar||'/uploads/default_avatar.png'}">
+        <span class="user-name">${esc(name)}</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="pop">
+        <a href="/profile.html">个人中心</a>
+        ${u.role==='admin'||u.role==='editor'?'<a href="/admin.html">后台管理</a>':''}
+        <a href="javascript:void(0)" onclick="window.logoutFront()">退出登录</a>
+      </div>`;
+    document.getElementById('userTrigger').onclick = (e)=>{ e.stopPropagation(); document.getElementById('topNav').classList.toggle('open'); };
+    document.addEventListener('click', ()=>document.getElementById('topNav').classList.remove('open'));
+  }
+})();
+</script>

@@ -1,0 +1,98 @@
+/* ============== 登录 / 注册页样式（深蓝商务主题） ============== */
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'PingFang SC','Microsoft YaHei',Helvetica,Arial,sans-serif;}
+body{
+  background:
+    radial-gradient(circle at 15% 20%, rgba(14,165,233,.18), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(46,90,138,.25), transparent 55%),
+    linear-gradient(135deg,#0b1a2e 0%,#142a44 45%,#1e3a5f 100%);
+  color:#0f172a;overflow:hidden;position:relative;
+}
+body::before, body::after{
+  content:'';position:absolute;border-radius:50%;pointer-events:none;
+}
+body::before{width:520px;height:520px;left:-120px;top:-120px;
+  background:radial-gradient(circle, rgba(14,165,233,.20), transparent 70%);}
+body::after{width:420px;height:420px;right:-100px;bottom:-100px;
+  background:radial-gradient(circle, rgba(46,90,138,.30), transparent 70%);}
+
+.auth-wrap{
+  display:grid;grid-template-columns:1fr 1fr;
+  width:min(960px,92vw);height:min(580px,88vh);
+  margin:auto;position:absolute;inset:0;z-index:1;
+  background:#fff;border-radius:14px;overflow:hidden;
+  box-shadow:0 30px 80px -20px rgba(0,20,40,.55),0 8px 24px rgba(0,0,0,.18);
+}
+.brand-side{
+  position:relative;color:#e2e8f0;padding:48px 44px 36px;
+  background:linear-gradient(160deg,#142a44 0%,#1e3a5f 60%,#2e5a8a 100%);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.brand-side .logo{
+  font-size:20px;font-weight:600;letter-spacing:1px;color:#fff;
+  display:flex;align-items:center;gap:10px;position:relative;z-index:2;
+}
+.brand-side .logo .badge{
+  width:36px;height:36px;border-radius:8px;
+  background:linear-gradient(135deg,#0ea5e9,#38bdf8);
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;
+  box-shadow:0 6px 14px -4px rgba(14,165,233,.55);
+}
+.brand-side .slogan{margin-top:auto;position:relative;z-index:2;}
+.brand-side .slogan h1{font-size:30px;font-weight:600;line-height:1.4;margin-bottom:14px;color:#fff;}
+.brand-side .slogan p{font-size:13.5px;opacity:.8;line-height:1.75;max-width:340px;}
+.brand-side .features{
+  margin-top:24px;display:flex;flex-direction:column;gap:10px;
+  font-size:13px;opacity:.92;
+}
+.brand-side .features li{display:flex;align-items:center;gap:10px;list-style:none;}
+.brand-side .features li::before{
+  content:'';width:6px;height:6px;border-radius:50%;background:#0ea5e9;
+  box-shadow:0 0 0 4px rgba(14,165,233,.18);flex-shrink:0;
+}
+.brand-side .corp{font-size:12px;opacity:.45;margin-top:22px;letter-spacing:.5px;position:relative;z-index:2;}
+.brand-side::after{
+  content:'';position:absolute;width:300px;height:300px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.10);right:-110px;top:-110px;
+}
+.brand-side::before{
+  content:'';position:absolute;width:180px;height:180px;border-radius:50%;
+  background:rgba(14,165,233,.12);right:24px;bottom:-60px;
+}
+
+.form-side{padding:54px 50px;display:flex;flex-direction:column;justify-content:center;background:#fff;overflow-y:auto;}
+.form-side h2{font-size:24px;color:#142a44;font-weight:600;margin-bottom:6px;}
+.form-side .sub{color:#64748b;font-size:13px;margin-bottom:26px;}
+.fld{margin-bottom:16px;position:relative;}
+.fld label{display:block;font-size:12.5px;color:#475569;margin-bottom:6px;font-weight:500;}
+.fld .ipt{
+  width:100%;height:42px;padding:0 14px 0 40px;font-size:14px;
+  border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;
+  transition:all .2s;outline:none;color:#0f172a;
+}
+.fld .ipt:focus{border-color:#1e3a5f;background:#fff;box-shadow:0 0 0 3px rgba(30,58,95,.12);}
+.fld .icon{
+  position:absolute;left:14px;bottom:11px;width:18px;height:18px;
+  color:#94a3b8;pointer-events:none;
+}
+.fld:focus-within .icon{color:#1e3a5f;}
+.btn-auth{
+  width:100%;height:44px;border:none;border-radius:8px;cursor:pointer;
+  background:linear-gradient(90deg,#142a44,#1e3a5f 60%,#0ea5e9);
+  color:#fff;
+  font-size:14.5px;font-weight:600;letter-spacing:2px;margin-top:10px;
+  box-shadow:0 8px 18px -6px rgba(20,42,68,.55);
+  transition:transform .15s,box-shadow .15s,filter .15s;
+}
+.btn-auth:hover{transform:translateY(-1px);box-shadow:0 12px 24px -8px rgba(20,42,68,.65);filter:brightness(1.05);}
+.btn-auth:active{transform:translateY(0);}
+.btn-auth:disabled{opacity:.6;cursor:not-allowed;}
+.foot-link{margin-top:18px;text-align:center;font-size:13px;color:#64748b;}
+.foot-link a{color:#1e3a5f;font-weight:500;text-decoration:none;}
+.foot-link a:hover{color:#0ea5e9;text-decoration:underline;}
+
+@media (max-width: 760px){
+  .auth-wrap{grid-template-columns:1fr;height:auto;min-height:100vh;border-radius:0;width:100vw;}
+  .brand-side{display:none;}
+  .form-side{padding:40px 26px;}
+}

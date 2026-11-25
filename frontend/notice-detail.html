@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="zh-cn"><head><meta charset="UTF-8"><title>公告详情</title>
+<link rel="stylesheet" href="/static/common.css"><link rel="stylesheet" href="/static/front.css"></head><body>
+<div id="navHolder"></div>
+<div class="container article-detail"><div class="header"><h1 id="title"></h1><div class="meta" id="meta"></div></div><div class="body" id="body"></div></div>
+<footer class="foot">© 2026 Python 博客系统</footer>
+<script src="/static/common.js"></script><script>
+fetch('/static/nav.html').then(r=>r.text()).then(html=>{document.getElementById('navHolder').innerHTML=html; html.match(/<script>([\s\S]*?)<\/script>/g)?.forEach(s=>eval(s.replace(/<\/?script>/g,'')));});
+const id=new URLSearchParams(location.search).get('id');
+apiGet('/api/notice/detail',{id}).then(r=>{if(r.code===0){title.textContent=r.data.title;meta.innerHTML='🕐 '+esc(r.data.created_at);body.innerHTML=`${r.data.cover?`<img src="${esc(r.data.cover)}" style="max-width:100%;margin-bottom:16px;border-radius:6px;">`:''}<p style="white-space:pre-wrap;">${esc(r.data.content||'')}</p>`;}});
+</script></body></html>

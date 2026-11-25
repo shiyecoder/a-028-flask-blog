@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="UTF-8">
+<title>Python 博客 - 首页</title>
+<link rel="stylesheet" href="/static/common.css">
+<link rel="stylesheet" href="/static/front.css">
+</head>
+<body>
+<div id="navHolder"></div>
+<div class="container">
+  <div class="banner-wrap" id="banner"></div>
+  <div class="layout" style="margin-top:18px;">
+    <div>
+      <div class="section">
+        <h3>⭐ 推荐文章 <a class="more" href="/article-list.html">更多 →</a></h3>
+        <div class="article-list" id="recommend"></div>
+      </div>
+      <div class="section">
+        <h3>🆕 最新发布 <a class="more" href="/article-list.html">更多 →</a></h3>
+        <div class="article-list" id="latest"></div>
+      </div>
+    </div>
+    <aside>
+      <div class="side-card">
+        <h4>🏷 热门标签</h4>
+        <div id="hotTags"></div>
+      </div>
+      <div class="side-card">
+        <h4>📢 站内公告</h4>
+        <div id="notices"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<footer class="foot">© 2026 Python 博客系统  ·  基于 Flask + MySQL 构建</footer>
+<script src="/static/common.js"></script>
+<script>
+fetch('/static/nav.html').then(r=>r.text()).then(html=>{document.getElementById('navHolder').innerHTML=html; html.match(/<script>([\s\S]*?)<\/script>/g)?.forEach(s=>eval(s.replace(/<\/?script>/g,'')));});
+
+function articleCard(a){
+  return `<div class="article-card">
+    <div class="cover"><img src="${esc(a.cover)}"></div>
+    <div class="content">
+      <div class="title" onclick="location.href='/article-detail.html?id=${a.id}'">${esc(a.title)}</div>
+      <div class="summary">${esc(a.summary||'')}</div>
+      <div class="meta">
+        <span>📁 ${esc(a.category_name||'')}</span>
+        <span>👤 ${esc(a.author_name||'')}</span>
+        <span>👁 ${a.view_count||0}</span>
+        <span>💬 ${a.comment_count||0}</span>
+        <span>🕐 ${esc(a.created_at)}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function init(){
+  const r = await apiGet('/api/front/home');
+  if(r.code!==0)return;
+  const d = r.data;
+  // banner
+  const bDom = document.getElementById('banner');
+  bDom.innerHTML = d.banners.map((b,i)=>`<div class="slide ${i===0?'active':''}" style="background-image:url('${esc(b.image)}')" onclick="${b.link?`location.href='${esc(b.link)}'`:''}"><div class="info"><h2 style="margin:0;">${esc(b.title)}</h2></div></div>`).join('') + `<div class="dots">${d.banners.map((_,i)=>`<span class="${i===0?'active':''}" data-i="${i}"></span>`).join('')}</div>`;
+  let cur=0; const slides=bDom.querySelectorAll('.slide'); const dots=bDom.querySelectorAll('.dots span');
+  function go(i){slides.forEach((s,k)=>s.classList.toggle('active',k===i));dots.forEach((s,k)=>s.classList.toggle('active',k===i));cur=i;}
+  dots.forEach(d=>d.onclick=()=>go(parseInt(d.dataset.i)));
+  if(slides.length>1) setInterval(()=>go((cur+1)%slides.length),5000);
+
+  document.getElementById('recommend').innerHTML = d.recommend.map(articleCard).join('') || '<div class="text-muted">暂无推荐</div>';
+  document.getElementById('latest').innerHTML = d.latest.map(articleCard).join('') || '<div class="text-muted">暂无文章</div>';
+  document.getElementById('hotTags').innerHTML = d.hotTags.map(t=>`<span class="tag-chip" style="cursor:pointer" onclick="location.href='/article-list.html?tagId=${t.id}'">${esc(t.name)}(${t.cnt})</span>`).join('');
+  document.getElementById('notices').innerHTML = d.notices.map(n=>`<div style="padding:6px 0;border-bottom:1px dashed #e5e7eb;"><a href="/notice-detail.html?id=${n.id}">${esc(n.title)}</a><div class="text-muted" style="font-size:12px;">${esc(n.created_at)}</div></div>`).join('');
+}
+init();
+</script>
+</body>
+</html>

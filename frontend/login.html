@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="UTF-8">
+<title>登录 · Python 博客</title>
+<link rel="stylesheet" href="/static/common.css">
+<link rel="stylesheet" href="/static/auth.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <aside class="brand-side">
+    <div class="logo"><span class="badge">P</span> Python 博客平台</div>
+    <div class="slogan">
+      <h1>欢迎回来<br>记录每一次思考</h1>
+      <p>基于 Flask + MySQL 构建的内容分享与管理平台，让你的灵感、技术与生活拥有一席之地。</p>
+      <ul class="features">
+        <li>多角色权限分级管理</li>
+        <li>文章 / 公告 / 评论 一站式</li>
+        <li>数据可视化运营看板</li>
+      </ul>
+      <div class="corp">© 2026 Python Blog · v1.0</div>
+    </div>
+  </aside>
+  <section class="form-side">
+    <h2>账号登录</h2>
+    <div class="sub">输入你的账号和密码继续</div>
+    <div class="fld">
+      <label for="u">账号</label>
+      <input class="ipt" id="u" placeholder="请输入用户名" autocomplete="username">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+    </div>
+    <div class="fld">
+      <label for="p">密码</label>
+      <input class="ipt" id="p" type="password" placeholder="请输入密码" autocomplete="current-password">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </div>
+    <button class="btn-auth" id="btnLogin">登 录</button>
+    <div class="foot-link">还没有账号？<a href="/register.html">立即注册</a> · <a href="/">返回首页</a></div>
+  </section>
+</div>
+<script src="/static/common.js"></script>
+<script>
+const btn = document.getElementById('btnLogin');
+async function doLogin(){
+  const username = u.value.trim(), password = p.value;
+  if(!username || !password){ toast('请填写账号和密码','warn'); return; }
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '登录中...';
+  try{
+    const r = await apiPost('/api/login', {username, password});
+    if(r.code === 0){
+      localStorage.setItem('token', r.data.token);
+      setUser(r.data.user);
+      toast('登录成功');
+      setTimeout(()=>{ location.href = (r.data.user.role==='admin'||r.data.user.role==='editor') ? '/admin.html' : '/'; }, 600);
+    } else {
+      toast(r.msg||'登录失败','error');
+      btn.disabled = false; btn.textContent = old;
+    }
+  } catch(e){
+    toast('网络错误','error'); btn.disabled = false; btn.textContent = old;
+  }
+}
+btn.addEventListener('click', doLogin);
+u.addEventListener('keydown', e => { if(e.key === 'Enter') p.focus(); });
+p.addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>
